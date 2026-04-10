@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Study Resource Finder</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(to right, #667eea, #764ba2);
+            overflow-x: hidden;
+        }
+
+        /* 🔥 FLOATING BALLS */
+        .background {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+        .background span {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            animation: move 20s linear infinite;
+        }
+
+        .background span:nth-child(1) { left: 10%; animation-duration: 15s; }
+        .background span:nth-child(2) { left: 30%; animation-duration: 18s; }
+        .background span:nth-child(3) { left: 50%; animation-duration: 12s; }
+        .background span:nth-child(4) { left: 70%; animation-duration: 20s; }
+        .background span:nth-child(5) { left: 90%; animation-duration: 25s; }
+
+        @keyframes move {
+            0% { transform: translateY(100vh) scale(0); }
+            100% { transform: translateY(-10vh) scale(1.5); }
+        }
+
+        /* 🔥 NAVBAR */
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            padding: 15px 30px;
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            color: white;
+        }
+
+        .nav-btn {
+            margin-left: 10px;
+            padding: 8px 15px;
+            border-radius: 10px;
+            border: none;
+            background: #667eea;
+            color: white;
+            cursor: pointer;
+        }
+
+        /* 🔥 HERO SECTION */
+        .container {
+            text-align: center;
+            color: white;
+            margin-top: 60px;
+        }
+
+        .search-box input {
+            padding: 10px;
+            border-radius: 10px;
+            border: none;
+            width: 250px;
+        }
+
+        .search-box button {
+            padding: 10px;
+            border-radius: 10px;
+            border: none;
+            background: #ff7b00;
+            color: white;
+            cursor: pointer;
+        }
+
+        /* 🔥 CARDS */
+        .cards {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 40px;
+        }
+
+        .card {
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(10px);
+            margin: 15px;
+            padding: 20px;
+            border-radius: 15px;
+            width: 250px;
+            color: white;
+            text-align: center;
+            transition: 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-10px) scale(1.05);
+        }
+
+        .card button {
+            margin: 5px;
+            padding: 8px 12px;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer;
+        }
+
+    </style>
+</head>
+
+<body>
+
+<!-- 🔥 BACKGROUND -->
+<div class="background">
+    <span></span><span></span><span></span><span></span><span></span>
+</div>
+
+<!-- NAVBAR -->
+<div class="navbar">
+    <h2>📚 Study Finder</h2>
+
+    <div>
+        {% if session.get('user') %}
+            <span>👋 {{ session['user'] }}</span>
+            <a href="/logout"><button class="nav-btn">Logout</button></a>
+
+        {% elif session.get('admin') %}
+            <a href="/add"><button class="nav-btn">Add</button></a>
+            <a href="/logout"><button class="nav-btn">Logout</button></a>
+            
+
+        {% else %}
+            <a href="/userlogin"><button class="nav-btn">User Login</button></a>
+            <a href="/login"><button class="nav-btn">Admin Login</button></a>
+        {% endif %}
+    </div>
+</div>
+
+<!-- HERO -->
+<div class="container">
+    <h1>🚀 Find Your Study Resources</h1>
+    <p>Search notes, videos, and PDFs easily</p>
+
+    <div class="search-box">
+        <input type="text" id="searchInput" placeholder="Search..." onkeyup="searchResources()">
+        <button onclick="searchResources()">Search</button>
+    </div>
+</div>
+
+
+
+   <div class="cards">
+
+{% for resource in resources %}
+<div class="card">
+
+    <h3>{{ resource[1] }}</h3>
+    <p>{{ resource[2] }}</p>
+
+    <a href="{{ resource[3] }}" target="_blank">
+        <button>Open</button>
+    </a>
+
+    <!-- ⭐ RATING -->
+    <p>⭐ Rating: {{ (resource[4] or 0) | round(1) }}</p>
+
+    <div style="font-size:20px;">
+        Rate:
+        <a href="/rate/{{ resource[0] }}/1">⭐</a>
+        <a href="/rate/{{ resource[0] }}/2">⭐</a>
+        <a href="/rate/{{ resource[0] }}/3">⭐</a>
+        <a href="/rate/{{ resource[0] }}/4">⭐</a>
+        <a href="/rate/{{ resource[0] }}/5">⭐</a>
+    </div>
+
+    <!-- ❤️ LIKE -->
+    <p>❤️ Likes: {{ resource[6] or 0 }}</p>
+    <a href="/like/{{ resource[0] }}">
+        <button>👍 Like</button>
+    </a>
+
+    <!-- 💬 COMMENT -->
+    <form action="/comment/{{ resource[0] }}" method="POST">
+        <input type="text" name="comment" placeholder="Write feedback..." required>
+        <button type="submit">Post</button>
+    </form>
+
+    <!-- 💬 SHOW COMMENTS -->
+    <div>
+        {% for c in comments %}
+            {% if c[1] == resource[0] %}
+                <p>💬 {{ c[2] }}</p>
+            {% endif %}
+        {% endfor %}
+    </div>
+
+    <!-- 🔐 ADMIN ONLY DELETE (ADD HERE 👇) -->
+    {% if session.get('admin') %}
+        <a href="/delete/{{ resource[0] }}">
+            <button style="background:red;color:white;">Delete</button>
+        </a>
+
+        <a href="/edit/{{ resource[0] }}">
+            <button style="background:orange;color:white;">Edit</button>
+        </a>
+    {% endif %}
+
+</div>
+{% endfor %}
+
+</div>
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+
+</body>
+</html>
